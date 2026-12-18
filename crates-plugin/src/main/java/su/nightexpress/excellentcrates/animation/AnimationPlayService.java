@@ -6,6 +6,8 @@ import org.bukkit.Location;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.NullMarked;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import su.nightexpress.engine1.action.ActionResult;
 import su.nightexpress.excellentcrates.animation.lang.AnimationsLang;
@@ -22,12 +24,15 @@ import su.nightexpress.excellentcrates.api.crate.pipeline.context.PipelineContex
 import su.nightexpress.excellentcrates.api.crate.pipeline.reward.PipelineReward;
 import su.nightexpress.excellentcrates.api.reward.Reward;
 import su.nightexpress.excellentcrates.api.reward.preview.RewardPreviewAPI;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.nightcore.bridge.key.AdaptedKey;
 import su.nightexpress.nightcore.util.EntityUtil;
 import su.nightexpress.nightcore.util.LocationUtil;
 
 @NullMarked
 public class AnimationPlayService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AnimationPlayService.class);
 
     private final AnimationRegistry       registry;
     private final AnimationSessionService sessionService;
@@ -111,8 +116,17 @@ public class AnimationPlayService {
     }
 
     private ActionResult playSequential(AnimationChainRequest request, int currentIndex) {
+        if (RegionTasks.isOwned(request.location())) {
+            return this.playSequentialNow(request, currentIndex);
+        }
+
+        RegionTasks.run(request.location(), () -> this.playSequentialNow(request, currentIndex));
+        return ActionResult.ok();
+    }
+
+    private ActionResult playSequentialNow(AnimationChainRequest request, int currentIndex) {
         // All rewards have been played
-        if (currentIndex >= request.targetRewards().size()) {
+        if (currentIndex >= request.targetRewards().size() || !RegionTasks.canSchedule()) {
             request.finalComplete().run();
             return ActionResult.ok();
         }
@@ -136,7 +150,15 @@ public class AnimationPlayService {
         };
 
         // Attempt to start the session
-        ActionResult result = this.sessionService.startSession(request.profile(), animationContext, onSessionEnd);
+        ActionResult result;
+        try {
+            result = this.sessionService.startSession(request.profile(), animationContext, onSessionEnd);
+        }
+        catch (RuntimeException exception) {
+            LOGGER.error("Could not start animation for crate '{}'", request.crate().id(), exception);
+            request.finalComplete().run();
+            return ActionResult.ok();
+        }
 
         // If starting the session failed, force complete the pipeline.
         if (!result.success()) {

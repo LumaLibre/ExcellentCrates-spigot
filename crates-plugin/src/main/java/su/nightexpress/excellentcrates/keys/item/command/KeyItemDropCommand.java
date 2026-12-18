@@ -16,6 +16,7 @@ import su.nightexpress.excellentcrates.api.key.command.KeyCommand;
 import su.nightexpress.excellentcrates.api.key.dispatcher.KeyMessageDispatcher;
 import su.nightexpress.excellentcrates.core.SharedPlaceholders;
 import su.nightexpress.excellentcrates.core.lang.Lang;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.excellentcrates.keys.item.KeyItemService;
 import su.nightexpress.excellentcrates.keys.lang.KeyLang;
 import su.nightexpress.excellentcrates.keys.permission.KeyPerms;
@@ -102,7 +103,7 @@ public class KeyItemDropCommand implements KeyCommand {
         itemStack.setAmount(amount);
 
         Location location = new Location(world, x, y, z);
-        world.dropItemNaturally(location, itemStack);
+        RegionTasks.run(location, () -> world.dropItemNaturally(location, itemStack));
 
         this.dispatcher.sendBase(sender, key, KeyLang.KEY_DROP_FEEDBACK, ctx -> ctx
             .with(CommonPlaceholders.GENERIC_AMOUNT, () -> NumberUtil.format(amount))

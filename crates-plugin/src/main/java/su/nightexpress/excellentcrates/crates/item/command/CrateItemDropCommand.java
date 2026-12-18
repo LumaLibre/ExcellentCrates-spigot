@@ -18,6 +18,7 @@ import su.nightexpress.excellentcrates.api.crate.dispatcher.CrateFeedbackHandler
 import su.nightexpress.excellentcrates.api.crate.dispatcher.CrateMessageDispatcher;
 import su.nightexpress.excellentcrates.core.SharedPlaceholders;
 import su.nightexpress.excellentcrates.core.lang.Lang;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.excellentcrates.crates.item.CrateItemService;
 import su.nightexpress.excellentcrates.crates.item.lang.CrateItemLang;
 import su.nightexpress.excellentcrates.crates.item.permission.CrateItemPerms;
@@ -104,7 +105,7 @@ public class CrateItemDropCommand implements CrateCommand, CrateFeedbackHandler 
         itemStack.setAmount(amount);
 
         Location location = new Location(world, x, y, z);
-        world.dropItemNaturally(location, itemStack);
+        RegionTasks.run(location, () -> world.dropItemNaturally(location, itemStack));
 
         return this.handleFeedbackBase(sender, crate, ActionResult.ok(CrateItemLang.COMMAND_DROP_FEEDBACK, ctx -> ctx
             .with(CommonPlaceholders.GENERIC_AMOUNT, () -> NumberUtil.format(amount))

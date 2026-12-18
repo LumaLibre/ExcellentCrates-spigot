@@ -6,10 +6,33 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.jspecify.annotations.NullMarked;
 
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
+
 @NullMarked
 public final class InventoryUtils {
 
     private InventoryUtils() {
+    }
+
+    public static void addItem(Player player, ItemStack itemStack) {
+        if (itemStack.getType().isAir() || itemStack.getAmount() <= 0) return;
+
+        ItemStack source = itemStack.clone();
+
+        RegionTasks.run(player, () -> {
+            int amount = source.getAmount();
+            int stackSize = Math.max(1, source.getMaxStackSize());
+
+            while (amount > 0) {
+                ItemStack split = source.clone();
+                split.setAmount(Math.min(stackSize, amount));
+                amount -= split.getAmount();
+
+                player.getInventory().addItem(split).values().forEach(left -> {
+                    player.getWorld().dropItem(player.getLocation(), left);
+                });
+            }
+        });
     }
 
     public static int countInventorySpace(Player player, ItemStack itemToCount) {

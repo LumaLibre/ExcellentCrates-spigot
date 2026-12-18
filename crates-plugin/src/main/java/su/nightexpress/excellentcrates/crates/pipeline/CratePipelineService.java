@@ -20,6 +20,7 @@ import su.nightexpress.excellentcrates.api.crate.pipeline.PipelineProcessor;
 import su.nightexpress.excellentcrates.api.crate.pipeline.PipelineStage;
 import su.nightexpress.excellentcrates.api.crate.pipeline.RegisteredPipelineStage;
 import su.nightexpress.excellentcrates.api.crate.pipeline.context.PipelineContext;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 
 @NullMarked
 public class CratePipelineService {
@@ -58,6 +59,10 @@ public class CratePipelineService {
     }
 
     public void startPipeline(Player player, Crate crate, @Nullable Consumer<PipelineContext> consumer) {
+        RegionTasks.run(player, () -> this.startPipelineNow(player, crate, consumer));
+    }
+
+    private void startPipelineNow(Player player, Crate crate, @Nullable Consumer<PipelineContext> consumer) {
         PipelineContext context = new DefaultPipelineContext(crate);
 
         if (consumer != null) {
@@ -94,7 +99,9 @@ public class CratePipelineService {
             }
 
             highestPriorityProcessor.process(player, context, () -> {
-                this.executors.forEach(executor -> executor.execute(player, crate, context));
+                Runnable complete = () -> this.executors.forEach(executor -> executor.execute(player, crate, context));
+
+                RegionTasks.run(player, complete, complete);
             });
             return;
         }

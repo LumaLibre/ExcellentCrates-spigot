@@ -1,6 +1,7 @@
 package su.nightexpress.excellentcrates.core.animation;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -12,6 +13,7 @@ import su.nightexpress.excellentcrates.api.crate.Crate;
 import su.nightexpress.excellentcrates.api.crate.pipeline.reward.PipelineReward;
 import su.nightexpress.excellentcrates.api.reward.Reward;
 import su.nightexpress.excellentcrates.api.reward.preview.RewardPreviewAPI;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 
 @NullMarked
 public abstract class BaseAnimationInstance implements AnimationInstance {
@@ -25,7 +27,7 @@ public abstract class BaseAnimationInstance implements AnimationInstance {
 
     protected final Runnable onComplete;
 
-    private boolean running;
+    private final AtomicBoolean running = new AtomicBoolean();
 
     public BaseAnimationInstance(AnimationContext context, Runnable onComplete) {
         this.player = context.player();
@@ -45,25 +47,26 @@ public abstract class BaseAnimationInstance implements AnimationInstance {
 
     @Override
     public boolean isRunning() {
-        return this.running;
+        return this.running.get();
     }
 
     @Override
     public void start() {
-        this.running = true;
+        this.running.set(true);
         this.onStart();
     }
 
     @Override
     public void stop() {
-        this.running = false;
-        this.onStop();
+        if (!this.running.compareAndSet(true, false)) return;
+
+        RegionTasks.run(this.location, this::onStop);
         this.complete();
     }
 
     @Override
     public boolean tick() {
-        return this.running && this.onTick();
+        return this.running.get() && this.onTick();
     }
 
     protected abstract void onStart();

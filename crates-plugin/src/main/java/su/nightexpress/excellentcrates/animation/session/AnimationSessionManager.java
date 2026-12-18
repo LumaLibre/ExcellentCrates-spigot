@@ -1,10 +1,12 @@
 package su.nightexpress.excellentcrates.animation.session;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiConsumer;
 
+import org.bukkit.Location;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -15,12 +17,20 @@ public class AnimationSessionManager {
 
     private final Map<UUID, AnimationInstance> sessions;
 
+    private final Map<AnimationInstance, Location> ticking;
+
     public AnimationSessionManager() {
-        this.sessions = new HashMap<>();
+        this.sessions = new ConcurrentHashMap<>();
+        this.ticking = new ConcurrentHashMap<>();
     }
 
     public void purgeStoppedSessions() {
         this.sessions.values().removeIf(instance -> !instance.isRunning());
+        this.ticking.keySet().removeIf(instance -> !instance.isRunning());
+    }
+
+    public void forEachTicking(BiConsumer<AnimationInstance, Location> consumer) {
+        Map.copyOf(this.ticking).forEach(consumer);
     }
 
     public void stopSession(UUID playerId) {
@@ -30,8 +40,9 @@ public class AnimationSessionManager {
         }
     }
 
-    public void registerSession(UUID playerId, AnimationInstance instance) {
+    public void registerSession(UUID playerId, AnimationInstance instance, Location location) {
         this.sessions.put(playerId, instance);
+        this.ticking.put(instance, location);
     }
 
     public void unregisterSession(UUID playerId) {
@@ -48,6 +59,6 @@ public class AnimationSessionManager {
     }
 
     public Set<AnimationInstance> getSessions() {
-        return Set.copyOf(this.sessions.values());
+        return Set.copyOf(this.ticking.keySet());
     }
 }

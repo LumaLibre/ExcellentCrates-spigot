@@ -13,6 +13,7 @@ import su.nightexpress.excellentcrates.api.crate.open.OpenActionsComponent;
 import su.nightexpress.excellentcrates.api.crate.pipeline.PipelineExecutor;
 import su.nightexpress.excellentcrates.api.crate.pipeline.context.PipelineContext;
 import su.nightexpress.excellentcrates.api.crate.placeholder.CratePlaceholders;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.nightcore.util.placeholder.CommonPlaceholders;
 import su.nightexpress.nightcore.util.placeholder.PlaceholderContext;
 
@@ -42,7 +43,7 @@ public class CrateOpeningPipelineExecutor implements PipelineExecutor {
 
         for (String command : commands) {
             String parsedCommand = placeholders.apply(command);
-            Bukkit.dispatchCommand(console, parsedCommand);
+            RegionTasks.runGlobal(() -> Bukkit.dispatchCommand(console, parsedCommand));
         }
     }
 }

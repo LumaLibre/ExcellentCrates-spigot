@@ -152,6 +152,7 @@ public class CSGOAnimationInstance extends BaseAnimationInstance {
             String rewardName = rewardPreview.getDisplayInfo(reward).name();
 
             ItemDisplay item = centerLoc.getWorld().spawn(centerLoc, ItemDisplay.class, ent -> {
+                ent.setPersistent(false);
                 ent.setItemStack(itemStack);
                 ent.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.GUI);
                 ent.setBillboard(ItemDisplay.Billboard.CENTER);
@@ -160,6 +161,7 @@ public class CSGOAnimationInstance extends BaseAnimationInstance {
             });
 
             TextDisplay text = centerLoc.getWorld().spawn(centerLoc, TextDisplay.class, ent -> {
+                ent.setPersistent(false);
                 WrappedTextDisplay wrapped = WrappedTextDisplay.wrap(ent);
                 wrapped.setText(rewardName);
                 ent.setBillboard(TextDisplay.Billboard.CENTER);

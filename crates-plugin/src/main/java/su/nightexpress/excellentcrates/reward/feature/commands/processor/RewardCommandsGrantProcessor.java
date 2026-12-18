@@ -13,6 +13,7 @@ import su.nightexpress.excellentcrates.api.reward.commands.RewardCommandsCompone
 import su.nightexpress.excellentcrates.api.reward.commands.RewardCommandExecutionMode;
 import su.nightexpress.excellentcrates.api.reward.component.RewardComponentKeys;
 import su.nightexpress.excellentcrates.api.reward.grant.RewardGrantProcessor;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.excellentcrates.util.WeightedRandomSelector;
 import su.nightexpress.nightcore.util.Randomizer;
 import su.nightexpress.nightcore.util.placeholder.PlaceholderContext;
@@ -58,7 +59,7 @@ public class RewardCommandsGrantProcessor implements RewardGrantProcessor {
     private void executeBundle(RewardCommandPool bundle, PlaceholderContext placeholders) {
         bundle.getCommands().forEach(command -> {
             String processedCommand = placeholders.apply(command);
-            Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), processedCommand);
+            RegionTasks.runGlobal(() -> Bukkit.getServer().dispatchCommand(Bukkit.getConsoleSender(), processedCommand));
         });
     }
 }

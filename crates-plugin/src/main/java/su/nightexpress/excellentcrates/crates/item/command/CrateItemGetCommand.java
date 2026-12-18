@@ -12,6 +12,7 @@ import su.nightexpress.excellentcrates.api.crate.dispatcher.CrateMessageDispatch
 import su.nightexpress.excellentcrates.crates.item.CrateItemService;
 import su.nightexpress.excellentcrates.crates.item.lang.CrateItemLang;
 import su.nightexpress.excellentcrates.crates.item.permission.CrateItemPerms;
+import su.nightexpress.excellentcrates.util.InventoryUtils;
 import su.nightexpress.nightcore.commands.Arguments;
 import su.nightexpress.nightcore.commands.Commands;
 import su.nightexpress.nightcore.commands.context.CommandContext;
@@ -20,7 +21,6 @@ import su.nightexpress.nightcore.commands.tree.ExecutableNode;
 import su.nightexpress.nightcore.core.config.CoreLang;
 import su.nightexpress.nightcore.util.Lists;
 import su.nightexpress.nightcore.util.NumberUtil;
-import su.nightexpress.nightcore.util.Players;
 import su.nightexpress.nightcore.util.placeholder.CommonPlaceholders;
 
 @NullMarked
@@ -65,7 +65,7 @@ public class CrateItemGetCommand implements CrateCommand, CrateFeedbackHandler {
 
         ItemStack itemStack = this.itemService.createTaggedItem(crate);
         itemStack.setAmount(amount);
-        Players.addItem(player, itemStack);
+        InventoryUtils.addItem(player, itemStack);
 
         return this.handleFeedbackBase(player, crate, ActionResult.ok(CrateItemLang.COMMAND_GET_FEEDBACK, ctx -> ctx
             .with(CommonPlaceholders.GENERIC_AMOUNT, () -> NumberUtil.format(amount))

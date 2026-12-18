@@ -4,11 +4,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import org.bukkit.Bukkit;
+import org.bukkit.World;
 import org.jspecify.annotations.NullMarked;
 
 import su.nightexpress.engine.bukkit.particle.ParticleSpawner;
 import su.nightexpress.excellentcrates.api.crate.block.position.CratePosition;
 import su.nightexpress.excellentcrates.api.effect.EffectInstance;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
+import su.nightexpress.nightcore.util.Version;
+import su.nightexpress.nightcore.util.geodata.pos.ExactPos;
 
 @NullMarked
 public class EffectInstanceService {
@@ -24,9 +29,22 @@ public class EffectInstanceService {
     }
 
     public void tick() {
-        for (EffectInstance instance : this.activeEffects.values()) {
-            instance.tick(this.particleSpawner);
+        if (!Version.isFolia()) {
+            for (EffectInstance instance : this.activeEffects.values()) {
+                instance.tick(this.particleSpawner);
+            }
+            return;
         }
+
+        this.activeEffects.forEach((position, instance) -> {
+            World world = Bukkit.getWorld(position.worldKey().bukkit());
+            if (world == null) return;
+
+            ExactPos blockPos = position.position();
+            if (!blockPos.isChunkLoaded(world)) return;
+
+            RegionTasks.run(blockPos.toLocation(world), () -> instance.tick(this.particleSpawner));
+        });
     }
 
     public void registerInstance(CratePosition position, EffectInstance instance) {

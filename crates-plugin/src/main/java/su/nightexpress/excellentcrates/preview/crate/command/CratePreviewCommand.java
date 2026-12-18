@@ -10,6 +10,7 @@ import su.nightexpress.excellentcrates.api.crate.Crate;
 import su.nightexpress.excellentcrates.api.crate.command.CrateCommand;
 import su.nightexpress.excellentcrates.api.crate.dispatcher.CrateMessageDispatcher;
 import su.nightexpress.excellentcrates.api.preview.PreviewContext;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.excellentcrates.preview.DefaultPreviewContext;
 import su.nightexpress.excellentcrates.preview.lang.PreviewLang;
 import su.nightexpress.excellentcrates.preview.permission.PreviewPerms;
@@ -67,12 +68,18 @@ public class CratePreviewCommand implements CrateCommand {
             target = context.getPlayerOrThrow();
         }
 
+        RegionTasks.run(target, () -> this.openPreview(sender, target, crate));
+
+        return true;
+    }
+
+    private void openPreview(CommandSender sender, Player target, Crate crate) {
         PreviewContext previewContext = new DefaultPreviewContext(crate, BackwardNavigator.CLOSE_INVENTORY);
 
         ActionResult result = viewService.openPreview(target, previewContext);
         if (!result.success()) {
             result.handleFeedback((locale, ctx) -> this.dispatcher.sendBase(sender, crate, locale, ctx));
-            return false;
+            return;
         }
 
         boolean self = sender.equals(target);
@@ -80,7 +87,5 @@ public class CratePreviewCommand implements CrateCommand {
         this.dispatcher.sendBase(sender, crate, locale, ctx -> ctx
             .with(CommonPlaceholders.PLAYER.resolver(target))
         );
-
-        return true;
     }
 }

@@ -4,6 +4,7 @@ import org.jspecify.annotations.NullMarked;
 
 import su.nightexpress.engine.component.BaseTaskController;
 import su.nightexpress.excellentcrates.api.animation.AnimationInstance;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.nightcore.NightCorePlugin;
 
 @NullMarked
@@ -38,11 +39,11 @@ public class AnimationSessionTickController extends BaseTaskController {
     private void tickSessions() {
         this.sessionManager.purgeStoppedSessions();
 
-        for (AnimationInstance session : this.sessionManager.getSessions()) {
-            if (!session.tick()) {
+        this.sessionManager.forEachTicking((session, location) -> RegionTasks.run(location, () -> {
+            if (session.isRunning() && !session.tick()) {
                 session.stop();
             }
-        }
+        }));
     }
 
     private void stopAllSessions() {

@@ -2,6 +2,7 @@ package su.nightexpress.excellentcrates.keys.balance;
 
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Supplier;
 
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -13,6 +14,7 @@ import su.nightexpress.engine1.data.cache.CacheStrategy;
 import su.nightexpress.excellentcrates.api.CratesPlugin;
 import su.nightexpress.excellentcrates.api.key.CrateKey;
 import su.nightexpress.excellentcrates.api.key.balance.IKeyBalance;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.excellentcrates.keys.item.KeyItemService;
 import su.nightexpress.excellentcrates.keys.lang.KeyLang;
 import su.nightexpress.excellentcrates.keys.storage.db.KeyStorageCachedDataService;
@@ -155,7 +157,7 @@ public class KeyBalanceService {
             }
 
             keyItem.setAmount(absAmount);
-            Players.addItem(player, keyItem);
+            InventoryUtils.addItem(player, keyItem);
         }
 
         return ActionResult.ok(KeyLang.KEY_GIVE_FEEDBACK, ctx -> ctx
@@ -191,19 +193,20 @@ public class KeyBalanceService {
                 });
         }
         else {
-            // Player inventory access and item delivery must run on the server thread.
-            return CompletableFuture.supplyAsync(() -> {
-                Player player = Players.getPlayer(playerId);
-                if (player != null) {
-                    return CompletableFuture.completedFuture(this.addKey(player, key, absAmount));
-                }
-
+            Supplier<CompletableFuture<ActionResult>> offline = () -> {
                 return this.storageService.updateDataAndCreateIfAbsentAsync(playerId, keyId, CacheStrategy.TEMPORARY,
                     storedKey -> {
                         storedKey.setUnclaimedAmount(storedKey.getUnclaimedAmount() + absAmount);
                         return success;
                     });
-            }, this.plugin::runTask).thenCompose(result -> result);
+            };
+
+            Player player = Players.getPlayer(playerId);
+            if (player == null) {
+                return offline.get();
+            }
+
+            return this.callOnPlayerThread(player, () -> this.addKey(player, key, absAmount), offline);
         }
     }
 
@@ -259,19 +262,48 @@ public class KeyBalanceService {
             });
         }
         else {
+            Supplier<CompletableFuture<ActionResult>> offline = () -> {
+                return this.storageService.updateDataIfExistsAsync(playerId, keyId, CacheStrategy.TEMPORARY,
+                    storedKey -> {
+                        if (storedKey == null || storedKey.getUnclaimedAmount() < absAmount) {
+                            return notEnough;
+                        }
+
+                        storedKey.setUnclaimedAmount(Math.max(0, storedKey.getUnclaimedAmount() - absAmount));
+                        return success;
+                    });
+            };
+
             Player player = Players.getPlayer(playerId);
-            if (player != null) {
-                return CompletableFuture.completedFuture(this.removeKey(player, key, amount));
+            if (player == null) {
+                return offline.get();
             }
 
-            return this.storageService.updateDataIfExistsAsync(playerId, keyId, CacheStrategy.TEMPORARY, storedKey -> {
-                if (storedKey == null || storedKey.getUnclaimedAmount() < absAmount) {
-                    return notEnough;
-                }
-
-                storedKey.setUnclaimedAmount(Math.max(0, storedKey.getUnclaimedAmount() - absAmount));
-                return success;
-            });
+            return this.callOnPlayerThread(player, () -> this.removeKey(player, key, amount), offline);
         }
+    }
+
+    private CompletableFuture<ActionResult> callOnPlayerThread(Player player,
+                                                               Supplier<ActionResult> action,
+                                                               Supplier<CompletableFuture<ActionResult>> ifGone) {
+        CompletableFuture<ActionResult> future = new CompletableFuture<>();
+
+        RegionTasks.run(player, () -> {
+            try {
+                future.complete(action.get());
+            }
+            catch (RuntimeException exception) {
+                future.completeExceptionally(exception);
+            }
+        }, () -> ifGone.get().whenComplete((result, exception) -> {
+            if (exception != null) {
+                future.completeExceptionally(exception);
+            }
+            else {
+                future.complete(result);
+            }
+        }));
+
+        return future;
     }
 }

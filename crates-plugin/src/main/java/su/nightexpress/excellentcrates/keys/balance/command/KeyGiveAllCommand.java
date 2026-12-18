@@ -1,6 +1,8 @@
 package su.nightexpress.excellentcrates.keys.balance.command;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -11,6 +13,7 @@ import su.nightexpress.excellentcrates.api.key.CrateKey;
 import su.nightexpress.excellentcrates.api.key.command.KeyCommand;
 import su.nightexpress.excellentcrates.api.key.dispatcher.KeyMessageDispatcher;
 import su.nightexpress.excellentcrates.core.SharedPlaceholders;
+import su.nightexpress.excellentcrates.core.util.RegionTasks;
 import su.nightexpress.excellentcrates.keys.balance.KeyBalanceService;
 import su.nightexpress.excellentcrates.keys.lang.KeyLang;
 import su.nightexpress.excellentcrates.keys.permission.KeyPerms;
@@ -62,41 +65,60 @@ public class KeyGiveAllCommand implements KeyCommand {
         int amount = Math.abs(arguments.getInt(ARGUMENT_AMOUNT, 1));
         CommandSender sender = context.getSender();
 
-        int totalGiven = 0;
+        boolean silent = context.hasFlag(FLAG_SILENT);
+
+        List<CompletableFuture<Integer>> given = new ArrayList<>();
         for (Player player : Players.getOnline()) {
             if (!player.hasPermission(KeyPerms.COMMAND_GIVE_ALL_INCLUDED)) continue;
 
-            ActionResult result = this.balanceService.addKey(player, key, amount);
+            CompletableFuture<Integer> future = new CompletableFuture<>();
+            given.add(future);
 
-            // If adding the key to the player failed, handle the feedback and continue to the next player.
-            if (!result.success()) {
-                result.handleFeedback((locale, actionContext) -> {
-                    this.dispatcher.sendBase(sender, key, locale, ctx -> ctx
-                        .apply(actionContext)
-                        .with(CommonPlaceholders.PLAYER.resolver(player))
-                    );
-                });
-                continue;
-            }
-
-            // If adding the key to the player succeeded, handle the feedback unless the silent flag is set.
-            if (!context.hasFlag(FLAG_SILENT)) {
-                result.handleFeedback((locale, actionContext) -> {
-                    this.dispatcher.sendBase(player, key, KeyLang.KEY_GIVE_NOTIFY, ctx -> ctx
-                        .apply(actionContext)
-                    );
-                });
-            }
-
-            totalGiven += amount;
+            RegionTasks.run(player, () -> {
+                int amountGiven = 0;
+                try {
+                    amountGiven = this.giveKey(sender, player, key, amount, silent) ? amount : 0;
+                }
+                finally {
+                    future.complete(amountGiven);
+                }
+            }, () -> future.complete(0));
         }
 
         if (!context.hasFlag(FLAG_SILENT_FEEDBACK)) {
-            int finalTotalGiven = totalGiven;
-            this.dispatcher.sendBase(sender, key, KeyLang.KEY_GIVE_ALL_FEEDBACK, ctx -> ctx
-                .with(CommonPlaceholders.GENERIC_AMOUNT, () -> NumberUtil.format(amount))
-                .with(SharedPlaceholders.TOTAL, () -> NumberUtil.format(finalTotalGiven))
-            );
+            CompletableFuture.allOf(given.toArray(new CompletableFuture[0])).thenRun(() -> {
+                int totalGiven = given.stream().mapToInt(CompletableFuture::join).sum();
+                this.dispatcher.sendBase(sender, key, KeyLang.KEY_GIVE_ALL_FEEDBACK, ctx -> ctx
+                    .with(CommonPlaceholders.GENERIC_AMOUNT, () -> NumberUtil.format(amount))
+                    .with(SharedPlaceholders.TOTAL, () -> NumberUtil.format(totalGiven))
+                );
+            });
+        }
+
+        return true;
+    }
+
+    private boolean giveKey(CommandSender sender, Player player, CrateKey key, int amount, boolean silent) {
+        ActionResult result = this.balanceService.addKey(player, key, amount);
+
+        // If adding the key to the player failed, handle the feedback and continue to the next player.
+        if (!result.success()) {
+            result.handleFeedback((locale, actionContext) -> {
+                this.dispatcher.sendBase(sender, key, locale, ctx -> ctx
+                    .apply(actionContext)
+                    .with(CommonPlaceholders.PLAYER.resolver(player))
+                );
+            });
+            return false;
+        }
+
+        // If adding the key to the player succeeded, handle the feedback unless the silent flag is set.
+        if (!silent) {
+            result.handleFeedback((locale, actionContext) -> {
+                this.dispatcher.sendBase(player, key, KeyLang.KEY_GIVE_NOTIFY, ctx -> ctx
+                    .apply(actionContext)
+                );
+            });
         }
 
         return true;
