@@ -9,7 +9,6 @@ import su.nightexpress.engine.bootstrap.EngineServices;
 import su.nightexpress.engine.bootstrap.context.NamedBootstrapContext;
 import su.nightexpress.engine.bukkit.particle.ParticleParser;
 import su.nightexpress.engine.bukkit.particle.ParticleSpec;
-import su.nightexpress.engine.bukkit.particle.ParticleSystem;
 import su.nightexpress.engine.id.Identifier;
 import su.nightexpress.engine.plugin.PluginPaths;
 import su.nightexpress.engine.service.ServiceRegistry;
@@ -24,6 +23,7 @@ import su.nightexpress.excellentcrates.api.effect.registry.EffectRegistrar;
 import su.nightexpress.excellentcrates.api.effect.registry.EffectRegistration;
 import su.nightexpress.excellentcrates.api.effect.registry.EffectRegistrationContext;
 import su.nightexpress.excellentcrates.api.effect.registry.EffectRegistry;
+import su.nightexpress.excellentcrates.effect.EffectParticles;
 import su.nightexpress.excellentcrates.effect.data.codec.EffectModelCodec;
 import su.nightexpress.excellentcrates.effect.data.controller.EffectDisplayLoadController;
 import su.nightexpress.excellentcrates.effect.registry.DefaultEffectRegistrationContext;
@@ -42,7 +42,7 @@ public class EffectDataBootstrapContext extends NamedBootstrapContext {
     public final EffectRegistrar effectRegistrar;
 
     public EffectDataBootstrapContext(ServiceRegistry services, CratesCodecsRegistrar codecs,
-                                      ParticleSystem particles) {
+                                      EffectParticles particles) {
         super(ID, NAME);
         this.effectRegistry = new DefaultEffectRegistry();
 

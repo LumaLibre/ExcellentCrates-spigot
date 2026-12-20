@@ -3,7 +3,6 @@ package su.nightexpress.excellentcrates.effect;
 import org.jspecify.annotations.NullMarked;
 
 import su.nightexpress.engine.bootstrap.EngineServices;
-import su.nightexpress.engine.bukkit.particle.ParticleSystem;
 import su.nightexpress.engine.component.BaseModuleBootstrap;
 import su.nightexpress.engine.component.ComponentBundle;
 import su.nightexpress.engine.locale.LocaleConsumer;
@@ -25,9 +24,9 @@ import su.nightexpress.excellentcrates.effect.model.EffectModelBootstrapContext;
 public class EffectsModuleBootstrap extends BaseModuleBootstrap {
 
     private final CratesCodecsRegistrar codecs;
-    private final ParticleSystem        particles;
+    private final EffectParticles       particles;
 
-    public EffectsModuleBootstrap(CratesCodecsRegistrar codecs, ParticleSystem particles) {
+    public EffectsModuleBootstrap(CratesCodecsRegistrar codecs, EffectParticles particles) {
         super();
         this.codecs = codecs;
         this.particles = particles;
